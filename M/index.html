@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photos</title>
+  <meta name="description" content="Photo gallery loaded from a public Google Drive folder.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234d97f5'/%3E%3Cpath d='M8 22l5-6 3.2 3.6L20 15l4 7z' fill='white'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0f1419;
+      --bg-elev: #171e27;
+      --card: #1c2530;
+      --text: #eef3f8;
+      --muted: #9aabbc;
+      --line: #2b3848;
+      --accent: #7eb6ff;
+      --accent-strong: #4d97f5;
+      --danger: #ff8d8d;
+      --danger-bg: #3a1f24;
+      --ok: #8ee0b8;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      --radius: 14px;
+      --gap: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, rgba(77, 151, 245, 0.16), transparent 55%),
+        radial-gradient(900px 400px at 100% 0%, rgba(126, 182, 255, 0.08), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    a { color: var(--accent); }
+    button, input { font: inherit; }
+
+    .wrap {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    header {
+      padding: 28px 0 12px;
+    }
+
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      letter-spacing: -0.03em;
+    }
+
+    .lede {
+      margin: 6px 0 0;
+      color: var(--muted);
+    }
+
+    .count {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    main { padding: 12px 0 48px; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .panel h2 {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+    }
+
+    .panel p, .panel li { color: var(--muted); }
+    .panel ol { margin: 12px 0 0; padding-left: 1.2rem; }
+    .panel li + li { margin-top: 8px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: #10161d;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.1em 0.35em;
+      color: #d7e6f7;
+    }
+
+    form {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #10161d;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+
+    input:focus {
+      outline: 2px solid var(--accent-strong);
+      outline-offset: 1px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 16px;
+      cursor: pointer;
+      background: var(--accent-strong);
+      color: #061018;
+      font-weight: 650;
+    }
+
+    .btn.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .status, .error, .empty {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+    }
+
+    .status {
+      background: #13202c;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #6a333c;
+    }
+
+    .empty {
+      background: #13202c;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: var(--gap);
+    }
+
+    .tile {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #10161d;
+      aspect-ratio: 1;
+      cursor: pointer;
+    }
+
+    .tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #10161d;
+    }
+
+    .tile:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tile .fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .more {
+      display: flex;
+      justify-content: center;
+      margin-top: 22px;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 12, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 56px 64px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: min(1100px, 100%);
+      max-height: calc(100vh - 120px);
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      background: #000;
+    }
+
+    .lightbox .caption {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+      text-align: center;
+      color: #d5e2ef;
+      font-size: 0.92rem;
+    }
+
+    .icon-btn {
+      position: absolute;
+      border: 0;
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .close { top: 14px; right: 14px; }
+    .prev { left: 12px; top: 50%; transform: translateY(-50%); }
+    .next { right: 12px; top: 50%; transform: translateY(-50%); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 720px) {
+      .gallery { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+      .lightbox { padding: 64px 12px 72px; }
+      .prev, .next { top: auto; bottom: 18px; transform: none; }
+      .prev { left: 16px; }
+      .next { right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap brand">
+      <div>
+        <h1>Photos</h1>
+        <p class="lede">A gallery from a public Google Drive folder.</p>
+      </div>
+      <div class="count" id="photo-count" hidden></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="status" class="status hidden" role="status"></p>
+    <p id="error" class="error hidden" role="alert"></p>
+    <p id="empty" class="empty hidden">This folder is public, but it has no photos to show.</p>
+
+    <section id="setup" class="panel hidden" aria-labelledby="setup-title">
+      <h2 id="setup-title">Set up this gallery</h2>
+      <p id="setup-copy">
+        The Google Drive folder is already set. Enter a Drive API key below,
+        or paste it into <code>CONFIG.API_KEY</code> in this file.
+        You can also pass <code>?key=</code> in the URL.
+      </p>
+      <ol>
+        <li>In Google Cloud Console, enable the <strong>Google Drive API</strong> and create an API key.</li>
+        <li>Restrict the key to the Drive API and to this site’s HTTP referrers if you want.</li>
+        <li>Paste the API key below, or set <code>CONFIG.API_KEY</code> at the top of the script.</li>
+      </ol>
+      <form id="setup-form">
+        <label>
+          Folder URL or ID
+          <input id="setup-folder" type="text" name="folder" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…">
+        </label>
+        <label>
+          API key
+          <input id="setup-key" type="password" name="key" autocomplete="off" placeholder="AIza…">
+        </label>
+        <div class="actions">
+          <button class="btn" type="submit">Load gallery</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="gallery" class="gallery hidden" aria-label="Photo gallery"></section>
+    <div class="more">
+      <button id="load-more" class="btn secondary hidden" type="button">Load more photos</button>
+    </div>
+  </main>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <button class="icon-btn close" type="button" aria-label="Close photo">&times;</button>
+    <button class="icon-btn prev" type="button" aria-label="Previous photo">&#8249;</button>
+    <img id="lightbox-image" alt="">
+    <button class="icon-btn next" type="button" aria-label="Next photo">&#8250;</button>
+    <div class="caption" id="lightbox-caption"></div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      // Paste a full Google Drive folder URL or a raw folder ID.
+      FOLDER_URL: "https://drive.google.com/drive/folders/1-mXg6GsIbEq6KVVlemKgJQq0L7KM3yYs",
+      // Paste a Google Cloud API key with the Drive API enabled.
+      API_KEY: "YOUR_GOOGLE_DRIVE_API_KEY",
+      PAGE_SIZE: 100
+    };
+
+    const PLACEHOLDERS = new Set([
+      "",
+      "YOUR_GOOGLE_DRIVE_FOLDER_URL",
+      "YOUR_GOOGLE_DRIVE_API_KEY"
+    ]);
+
+    const state = {
+      apiKey: "",
+      folderId: "",
+      photos: [],
+      nextPageToken: "",
+      loading: false,
+      lightboxIndex: 0
+    };
+
+    const els = {
+      setup: document.getElementById("setup"),
+      setupCopy: document.getElementById("setup-copy"),
+      form: document.getElementById("setup-form"),
+      setupFolder: document.getElementById("setup-folder"),
+      setupKey: document.getElementById("setup-key"),
+      status: document.getElementById("status"),
+      error: document.getElementById("error"),
+      empty: document.getElementById("empty"),
+      gallery: document.getElementById("gallery"),
+      loadMore: document.getElementById("load-more"),
+      count: document.getElementById("photo-count"),
+      lightbox: document.getElementById("lightbox"),
+      lightboxImage: document.getElementById("lightbox-image"),
+      lightboxCaption: document.getElementById("lightbox-caption")
+    };
+
+    function isPlaceholder(value) {
+      return PLACEHOLDERS.has(String(value || "").trim());
+    }
+
+    function extractFolderId(input) {
+      const raw = String(input || "").trim();
+      if (!raw) return "";
+
+      const folderPath = raw.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (folderPath) return folderPath[1];
+
+      try {
+        const url = new URL(raw);
+        const idParam = url.searchParams.get("id");
+        if (idParam) return idParam.trim();
+      } catch (err) {
+        // Not a full URL; fall through to raw ID handling.
+      }
+
+      const idQuery = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idQuery) return idQuery[1];
+
+      if (/^[a-zA-Z0-9_-]{10,}$/.test(raw)) return raw;
+      return "";
+    }
+
+    function readQuery() {
+      const params = new URLSearchParams(window.location.search);
+      return {
+        folder: (params.get("folder") || "").trim(),
+        key: (params.get("key") || "").trim()
+      };
+    }
+
+    function resolveSettings(overrides) {
+      const query = readQuery();
+      const folderInput = (overrides && overrides.folder) || query.folder || CONFIG.FOLDER_URL;
+      const apiKey = (overrides && overrides.key) || query.key || CONFIG.API_KEY;
+      return {
+        folderInput: String(folderInput || "").trim(),
+        folderId: extractFolderId(folderInput),
+        apiKey: String(apiKey || "").trim(),
+        folderReady: !isPlaceholder(folderInput) && Boolean(extractFolderId(folderInput)),
+        keyReady: !isPlaceholder(apiKey)
+      };
+    }
+
+    function show(el, visible) {
+      el.classList.toggle("hidden", !visible);
+      el.hidden = !visible;
+    }
+
+    function prefillSetup(settings) {
+      if (settings.folderReady) {
+        els.setupFolder.value = settings.folderInput;
+      } else if (!els.setupFolder.value) {
+        els.setupFolder.value = "";
+      }
+      if (settings.keyReady && !isPlaceholder(settings.apiKey)) {
+        els.setupKey.value = settings.apiKey;
+      }
+      if (settings.folderReady && !settings.keyReady) {
+        els.setupCopy.innerHTML = "The Google Drive folder is already set. Enter a Drive API key below, or paste it into <code>CONFIG.API_KEY</code> in this file. You can also pass <code>?key=</code> in the URL.";
+      } else if (!settings.folderReady) {
+        els.setupCopy.innerHTML = "Add a publicly shared Google Drive folder and a Drive API key. You can paste them into the <code>CONFIG</code> object in this file, pass <code>?folder=</code> and <code>?key=</code> in the URL, or try them below without editing code.";
+      }
+    }
+
+    function setStatus(message) {
+      els.status.textContent = message || "";
+      show(els.status, Boolean(message));
+    }
+
+    function setError(message) {
+      els.error.textContent = message || "";
+      show(els.error, Boolean(message));
+      if (message) els.error.scrollIntoView({ block: "nearest" });
+    }
+
+    function updateCount() {
+      if (!state.photos.length) {
+        show(els.count, false);
+        return;
+      }
+      const extra = state.nextPageToken ? "+" : "";
+      els.count.textContent = state.photos.length + extra + (state.photos.length === 1 ? " photo" : " photos");
+      show(els.count, true);
+    }
+
+    function friendlyDriveError(payload, httpStatus) {
+      const err = payload && payload.error ? payload.error : {};
+      const message = String(err.message || "");
+      const reason = (((err.details || []).find(function (d) { return d.reason; }) || {}).reason) ||
+        (((err.errors || [])[0] || {}).reason) || "";
+      const combined = (reason + " " + message).toLowerCase();
+
+      if (combined.includes("api_key_invalid") || combined.includes("api key not valid")) {
+        return "The API key is invalid. Check the key in CONFIG, the ?key= URL parameter, or the setup form.";
+      }
+      if (combined.includes("accessnotconfigured") || combined.includes("has not been used") || combined.includes("is disabled")) {
+        return "The Google Drive API is not enabled for this API key’s project. Enable the Drive API in Google Cloud Console, then try again.";
+      }
+      if (combined.includes("referer") || combined.includes("iprefererblocked") || combined.includes("requests from referer")) {
+        return "This API key is blocked for the current website. Add this page’s domain to the key’s HTTP referrer restrictions.";
+      }
+      if (httpStatus === 404 || combined.includes("not found") || combined.includes("notfound")) {
+        return "The folder was not found or is not public. Share it as Anyone with the link, and confirm the folder URL or ID.";
+      }
+      if (httpStatus === 403 || combined.includes("permission") || combined.includes("forbidden")) {
+        return "Google Drive denied access. Confirm the folder is shared as Anyone with the link and that the API key can call the Drive API.";
+      }
+      if (message) return "Google Drive returned an error: " + message;
+      return "Could not load photos from Google Drive (HTTP " + httpStatus + ").";
+    }
+
+    async function driveGet(path, params) {
+      const url = new URL("https://www.googleapis.com/drive/v3/" + path);
+      Object.keys(params).forEach(function (key) {
+        if (params[key] !== undefined && params[key] !== null && params[key] !== "") {
+          url.searchParams.set(key, params[key]);
+        }
+      });
+      url.searchParams.set("key", state.apiKey);
+
+      let response;
+      try {
+        response = await fetch(url.toString());
+      } catch (err) {
+        throw new Error("Network error while contacting Google Drive. Check your connection and try again.");
+      }
+
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch (err) {
+        payload = null;
+      }
+
+      if (!response.ok) {
+        throw new Error(friendlyDriveError(payload, response.status));
+      }
+      return payload || {};
+    }
+
+    function imageSources(file, size) {
+      const id = encodeURIComponent(file.id);
+      const sources = [];
+      if (file.thumbnailLink) {
+        sources.push(
+          String(file.thumbnailLink)
+            .replace(/=s\d+(-c)?$/, "=s" + size)
+            .replace(/=w\d+(-h\d+)?$/, "=w" + size)
+        );
+      }
+      sources.push("https://drive.google.com/thumbnail?id=" + id + "&sz=w" + size);
+      sources.push("https://lh3.googleusercontent.com/d/" + id + "=w" + size);
+      sources.push("https://www.googleapis.com/drive/v3/files/" + id + "?alt=media&key=" + encodeURIComponent(state.apiKey));
+      return sources;
+    }
+
+    function attachImage(img, file, size, onFail) {
+      const sources = imageSources(file, size);
+      let index = 0;
+      img.referrerPolicy = "no-referrer";
+      img.decoding = "async";
+      img.alt = file.name || "Photo";
+
+      function tryNext() {
+        if (index >= sources.length) {
+          if (onFail) onFail();
+          return;
+        }
+        img.src = sources[index++];
+      }
+
+      img.onerror = tryNext;
+      tryNext();
+    }
+
+    function renderGallery() {
+      els.gallery.innerHTML = "";
+      state.photos.forEach(function (file, index) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tile";
+        button.setAttribute("aria-label", "Open photo " + (index + 1) + (file.name ? ": " + file.name : ""));
+
+        const img = document.createElement("img");
+        img.loading = "lazy";
+        attachImage(img, file, 800, function () {
+          img.remove();
+          const fallback = document.createElement("span");
+          fallback.className = "fallback";
+          fallback.textContent = file.name || "Image unavailable";
+          button.appendChild(fallback);
+        });
+
+        button.appendChild(img);
+        button.addEventListener("click", function () { openLightbox(index); });
+        els.gallery.appendChild(button);
+      });
+      show(els.gallery, state.photos.length > 0);
+      show(els.loadMore, Boolean(state.nextPageToken));
+      updateCount();
+    }
+
+    function openLightbox(index) {
+      if (!state.photos.length) return;
+      state.lightboxIndex = (index + state.photos.length) % state.photos.length;
+      const file = state.photos[state.lightboxIndex];
+      els.lightboxImage.onerror = null;
+      els.lightboxImage.removeAttribute("src");
+      attachImage(els.lightboxImage, file, 2000);
+      els.lightboxCaption.textContent = (file.name || "Photo") + " · " + (state.lightboxIndex + 1) + " / " + state.photos.length;
+      show(els.lightbox, true);
+      els.lightbox.classList.add("open");
+      document.body.style.overflow = "hidden";
+      els.lightbox.querySelector(".close").focus();
+    }
+
+    function closeLightbox() {
+      els.lightbox.classList.remove("open");
+      show(els.lightbox, false);
+      document.body.style.overflow = "";
+    }
+
+    function stepLightbox(delta) {
+      if (!els.lightbox.classList.contains("open")) return;
+      openLightbox(state.lightboxIndex + delta);
+    }
+
+    async function verifyFolder() {
+      const folder = await driveGet("files/" + encodeURIComponent(state.folderId), {
+        fields: "id,name,mimeType",
+        supportsAllDrives: "true"
+      });
+      if (folder.mimeType && folder.mimeType !== "application/vnd.google-apps.folder") {
+        throw new Error("That Drive ID is not a folder. Paste a folder URL or folder ID.");
+      }
+      if (folder.name) {
+        document.title = folder.name;
+        document.querySelector("h1").textContent = folder.name;
+      }
+    }
+
+    async function fetchPage() {
+      const query = "'" + state.folderId.replace(/'/g, "\\'") + "' in parents and mimeType contains 'image/' and trashed = false";
+      const payload = await driveGet("files", {
+        q: query,
+        pageSize: String(CONFIG.PAGE_SIZE || 100),
+        pageToken: state.nextPageToken || "",
+        orderBy: "name_natural",
+        fields: "nextPageToken,files(id,name,mimeType,thumbnailLink,imageMediaMetadata)",
+        spaces: "drive",
+        supportsAllDrives: "true",
+        includeItemsFromAllDrives: "true"
+      });
+      const files = Array.isArray(payload.files) ? payload.files : [];
+      state.photos = state.photos.concat(files);
+      state.nextPageToken = payload.nextPageToken || "";
+    }
+
+    async function loadGallery(options) {
+      const settings = resolveSettings(options);
+      setError("");
+      show(els.empty, false);
+
+      if (!settings.folderReady || !settings.keyReady) {
+        show(els.setup, true);
+        prefillSetup(settings);
+        show(els.gallery, false);
+        show(els.loadMore, false);
+        setStatus("");
+        if (!isPlaceholder(settings.folderInput) && !settings.folderId) {
+          setError("Could not read a folder ID from that value. Paste a Google Drive folder URL or the raw folder ID.");
+        } else if (settings.folderReady && !settings.keyReady) {
+          els.setupKey.focus();
+        }
+        return;
+      }
+
+      show(els.setup, false);
+      state.apiKey = settings.apiKey;
+      state.folderId = settings.folderId;
+      if (!(options && options.append)) {
+        state.photos = [];
+        state.nextPageToken = "";
+        els.gallery.innerHTML = "";
+        show(els.gallery, false);
+      }
+
+      state.loading = true;
+      els.loadMore.disabled = true;
+      setStatus(state.photos.length ? "Loading more photos…" : "Loading photos from Google Drive…");
+
+      try {
+        if (!(options && options.append)) await verifyFolder();
+        await fetchPage();
+        renderGallery();
+        while (state.nextPageToken && !(options && options.manualMore)) {
+          setStatus("Loading photos… " + state.photos.length + " so far");
+          await fetchPage();
+          renderGallery();
+        }
+        setStatus("");
+        show(els.empty, state.photos.length === 0);
+      } catch (err) {
+        setStatus("");
+        setError(err && err.message ? err.message : "Could not load the gallery.");
+        show(els.setup, true);
+        prefillSetup(settings);
+        els.setupFolder.value = settings.folderInput;
+        els.setupKey.value = isPlaceholder(settings.apiKey) ? "" : settings.apiKey;
+        if (state.photos.length) renderGallery();
+      } finally {
+        state.loading = false;
+        els.loadMore.disabled = false;
+      }
+    }
+
+    els.form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const folder = els.setupFolder.value.trim();
+      const key = els.setupKey.value.trim();
+      if (!extractFolderId(folder)) {
+        setError("Enter a Google Drive folder URL or folder ID.");
+        return;
+      }
+      if (!key) {
+        setError("Enter a Google Drive API key.");
+        return;
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.set("folder", folder);
+      url.searchParams.set("key", key);
+      window.history.replaceState({}, "", url);
+      loadGallery({ folder: folder, key: key });
+    });
+
+    els.loadMore.addEventListener("click", function () {
+      if (!state.loading && state.nextPageToken) loadGallery({ append: true, manualMore: true });
+    });
+
+    els.lightbox.querySelector(".close").addEventListener("click", closeLightbox);
+    els.lightbox.querySelector(".prev").addEventListener("click", function () { stepLightbox(-1); });
+    els.lightbox.querySelector(".next").addEventListener("click", function () { stepLightbox(1); });
+    els.lightbox.addEventListener("click", function (event) {
+      if (event.target === els.lightbox) closeLightbox();
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (!els.lightbox.classList.contains("open")) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeLightbox();
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        stepLightbox(-1);
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        stepLightbox(1);
+      }
+    });
+
+    prefillSetup(resolveSettings());
+    loadGallery();
+  </script>
+</body>
+</html>
