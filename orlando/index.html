@@ -50,15 +50,39 @@
       gap: 8px;
       margin: 16px 0 20px;
     }
-    .nav a {
-      text-decoration: none;
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
       background: var(--card);
       border: 1px solid var(--border);
-      color: var(--accent);
-      padding: 6px 12px;
       border-radius: 999px;
+      overflow: hidden;
+    }
+    .nav-pill a.day-link {
+      text-decoration: none;
+      color: var(--accent);
+      padding: 6px 10px 6px 12px;
       font-size: 0.9rem;
       font-weight: 600;
+    }
+    .nav-pill a.map-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px 6px 8px;
+      border-left: 1px solid var(--border);
+      color: var(--muted);
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-pill a.map-link:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .nav-pill a.map-link svg {
+      width: 14px;
+      height: 14px;
+      display: block;
     }
     .card {
       background: var(--card);
@@ -136,9 +160,24 @@
       <h1>Orlando Trip Itinerary</h1>
       <p class="subtitle">Walt Disney World & Universal Orlando Resort &middot; December 27–29, 2026</p>
       <nav class="nav">
-        <a href="#dec27">Dec 27: Magic Kingdom</a>
-        <a href="#dec28">Dec 28: Animal Kingdom</a>
-        <a href="#dec29">Dec 29: Universal Studios</a>
+        <span class="nav-pill">
+          <a class="day-link" href="#dec27">Dec 27: Magic Kingdom</a>
+          <a class="map-link" href="magic-kingdom-map.svg" target="_blank" rel="noopener" title="Open Magic Kingdom Park Map" aria-label="Open Magic Kingdom Park Map">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+          </a>
+        </span>
+        <span class="nav-pill">
+          <a class="day-link" href="#dec28">Dec 28: Animal Kingdom</a>
+          <a class="map-link" href="animal-kingdom-map.svg" target="_blank" rel="noopener" title="Open Animal Kingdom Park Map" aria-label="Open Animal Kingdom Park Map">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+          </a>
+        </span>
+        <span class="nav-pill">
+          <a class="day-link" href="#dec29">Dec 29: Universal Studios</a>
+          <a class="map-link" href="universal-studios-florida-map.svg" target="_blank" rel="noopener" title="Open Universal Studios Florida Park Map" aria-label="Open Universal Studios Florida Park Map">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+          </a>
+        </span>
       </nav>
     </header>
 
