@@ -303,17 +303,15 @@
 
     <section id="setup" class="panel hidden" aria-labelledby="setup-title">
       <h2 id="setup-title">Set up this gallery</h2>
-      <p>
-        Add a publicly shared Google Drive folder and a Drive API key.
-        You can paste them into the <code>CONFIG</code> object in this file,
-        pass <code>?folder=</code> and <code>?key=</code> in the URL,
-        or try them below without editing code.
+      <p id="setup-copy">
+        The Google Drive folder is already set. Enter a Drive API key below,
+        or paste it into <code>CONFIG.API_KEY</code> in this file.
+        You can also pass <code>?key=</code> in the URL.
       </p>
       <ol>
-        <li>In Google Drive, share the folder as <strong>Anyone with the link</strong> (Viewer).</li>
         <li>In Google Cloud Console, enable the <strong>Google Drive API</strong> and create an API key.</li>
         <li>Restrict the key to the Drive API and to this site’s HTTP referrers if you want.</li>
-        <li>Put the folder URL (or folder ID) and API key in <code>CONFIG</code> at the top of the script.</li>
+        <li>Paste the API key below, or set <code>CONFIG.API_KEY</code> at the top of the script.</li>
       </ol>
       <form id="setup-form">
         <label>
@@ -347,7 +345,7 @@
   <script>
     const CONFIG = {
       // Paste a full Google Drive folder URL or a raw folder ID.
-      FOLDER_URL: "YOUR_GOOGLE_DRIVE_FOLDER_URL",
+      FOLDER_URL: "https://drive.google.com/drive/folders/1-mXg6GsIbEq6KVVlemKgJQq0L7KM3yYs",
       // Paste a Google Cloud API key with the Drive API enabled.
       API_KEY: "YOUR_GOOGLE_DRIVE_API_KEY",
       PAGE_SIZE: 100
@@ -370,6 +368,7 @@
 
     const els = {
       setup: document.getElementById("setup"),
+      setupCopy: document.getElementById("setup-copy"),
       form: document.getElementById("setup-form"),
       setupFolder: document.getElementById("setup-folder"),
       setupKey: document.getElementById("setup-key"),
@@ -434,6 +433,22 @@
     function show(el, visible) {
       el.classList.toggle("hidden", !visible);
       el.hidden = !visible;
+    }
+
+    function prefillSetup(settings) {
+      if (settings.folderReady) {
+        els.setupFolder.value = settings.folderInput;
+      } else if (!els.setupFolder.value) {
+        els.setupFolder.value = "";
+      }
+      if (settings.keyReady && !isPlaceholder(settings.apiKey)) {
+        els.setupKey.value = settings.apiKey;
+      }
+      if (settings.folderReady && !settings.keyReady) {
+        els.setupCopy.innerHTML = "The Google Drive folder is already set. Enter a Drive API key below, or paste it into <code>CONFIG.API_KEY</code> in this file. You can also pass <code>?key=</code> in the URL.";
+      } else if (!settings.folderReady) {
+        els.setupCopy.innerHTML = "Add a publicly shared Google Drive folder and a Drive API key. You can paste them into the <code>CONFIG</code> object in this file, pass <code>?folder=</code> and <code>?key=</code> in the URL, or try them below without editing code.";
+      }
     }
 
     function setStatus(message) {
@@ -637,11 +652,14 @@
 
       if (!settings.folderReady || !settings.keyReady) {
         show(els.setup, true);
+        prefillSetup(settings);
         show(els.gallery, false);
         show(els.loadMore, false);
         setStatus("");
         if (!isPlaceholder(settings.folderInput) && !settings.folderId) {
           setError("Could not read a folder ID from that value. Paste a Google Drive folder URL or the raw folder ID.");
+        } else if (settings.folderReady && !settings.keyReady) {
+          els.setupKey.focus();
         }
         return;
       }
@@ -675,8 +693,9 @@
         setStatus("");
         setError(err && err.message ? err.message : "Could not load the gallery.");
         show(els.setup, true);
+        prefillSetup(settings);
         els.setupFolder.value = settings.folderInput;
-        els.setupKey.value = settings.apiKey;
+        els.setupKey.value = isPlaceholder(settings.apiKey) ? "" : settings.apiKey;
         if (state.photos.length) renderGallery();
       } finally {
         state.loading = false;
@@ -730,8 +749,7 @@
       }
     });
 
-    const initial = resolveSettings();
-    els.setupFolder.value = isPlaceholder(initial.folderInput) ? "" : initial.folderInput;
+    prefillSetup(resolveSettings());
     loadGallery();
   </script>
 </body>
